@@ -1,0 +1,6 @@
+{
+  "name": "GadgetAffiliate",
+  "description": "Mainkan GadgetAffiliate: game puzzle gabung gadget 2D & petualangan Kota Monas 3D gratis! Kumpulkan koin, rebut Top 10 & Liga Pemula, lalu promosikan produk Shopee affiliate.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

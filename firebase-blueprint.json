@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "MonthlyBoard": {
+      "title": "MonthlyBoard",
+      "description": "Monthly leaderboard container keyed by calendar month in WIB (YYYY-MM) enabling monthly resets on the 1st of each month and past-month archives.",
+      "type": "object",
+      "properties": {
+        "monthKey": {
+          "type": "string",
+          "description": "Calendar month key in WIB timezone (e.g. 2026-12).",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["monthKey", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public monthly player score record, Top 10 promotional ad slot, and tiered direct Shopee affiliate links with hot promo labels without PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Display nickname shown on the Top 10 leaderboard.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest verified game score achieved by the player in this month."
+        },
+        "maxTier": {
+          "type": "integer",
+          "description": "Highest gadget/electronics tier unlocked in the best run (1-11)."
+        },
+        "merges": {
+          "type": "integer",
+          "description": "Number of merges completed during the best run."
+        },
+        "adTitle": {
+          "type": "string",
+          "description": "Optional promotional headline posted by Top 10 players.",
+          "maxLength": 60
+        },
+        "adDescription": {
+          "type": "string",
+          "description": "Optional short promotional text posted by Top 10 players.",
+          "maxLength": 120
+        },
+        "adUrl": {
+          "type": "string",
+          "description": "Optional HTTPS URL for Top 10 player promotional link.",
+          "maxLength": 240,
+          "pattern": "^(|https://.*)$"
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Optional Shopee store/account label for Top 10 affiliate showcase.",
+          "maxLength": 40
+        },
+        "affiliateId": {
+          "type": "string",
+          "description": "Optional numeric Shopee Affiliate ID for Top 10 player.",
+          "maxLength": 32,
+          "pattern": "^(|[0-9]{4,20})$"
+        },
+        "shopProducts": {
+          "type": "array",
+          "description": "Bounded list (max 10) of direct Shopee product entries (title, customUrl, tierLevel, promoLabel); displayed count is capped by rank (Rank 1 = 10 down to Rank 10 = 1)."
+        },
+        "badgeLabel": {
+          "type": "string",
+          "description": "Optional showcase achievement badge label displayed beside the player's name on the leaderboard.",
+          "maxLength": 28
+        },
+        "spotlightActive": {
+          "type": "boolean",
+          "description": "Optional golden spotlight border purchased from the Coin Shop to highlight the player on leaderboards and showcase."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "bestScore",
+        "maxTier",
+        "merges",
+        "adTitle",
+        "adDescription",
+        "adUrl",
+        "shopName",
+        "affiliateId",
+        "shopProducts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HallOfFameEntry": {
+      "title": "HallOfFameEntry",
+      "description": "Public Hall of Fame showcase for players who reached 1,000,000 cumulative points, including their verified nickname, score, and optional HTTPS Shopee promo link without PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Display nickname shown in the Hall of Fame 1 Juta.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "lifetimePoints": {
+          "type": "integer",
+          "description": "Total accumulated points (>= 1,000,000)."
+        },
+        "maxTier": {
+          "type": "integer",
+          "description": "Highest gadget tier unlocked (1-11)."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Optional Shopee store name.",
+          "maxLength": 40
+        },
+        "promoTitle": {
+          "type": "string",
+          "description": "Optional featured promo headline.",
+          "maxLength": 60
+        },
+        "promoUrl": {
+          "type": "string",
+          "description": "Optional HTTPS URL to the player's Shopee store or product.",
+          "maxLength": 300,
+          "pattern": "^(|https://.*)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "lifetimePoints",
+        "maxTier",
+        "shopName",
+        "promoTitle",
+        "promoUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeeklyRookieBoard": {
+      "title": "WeeklyRookieBoard",
+      "description": "Weekly rookie league container keyed by ISO week in WIB (YYYY-Www) so newer players can compete for Top 5 weekly slots.",
+      "type": "object",
+      "properties": {
+        "weekKey": {
+          "type": "string",
+          "description": "ISO week key in WIB timezone (e.g. 2026-W51).",
+          "minLength": 8,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["weekKey", "createdAt"]
+    },
+    "SupportLog": {
+      "title": "SupportLog",
+      "description": "Daily mutual-support appreciation record written when one signed-in player supports a champion's product link (zero PII, idempotent per day).",
+      "type": "object",
+      "properties": {
+        "targetUid": {
+          "type": "string",
+          "description": "UID of the champion receiving appreciation support.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supporterUid": {
+          "type": "string",
+          "description": "UID of the authenticated supporter.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "WIB date key (YYYY-MM-DD) enforcing one log per pair per day.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Support interaction category.",
+          "enum": ["product_click", "referral"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["targetUid", "supporterUid", "dateKey", "kind", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/monthlyBoards/{monthKey}": {
+      "schema": { "$ref": "#/entities/MonthlyBoard" },
+      "description": "Monthly competition period root document."
+    },
+    "/monthlyBoards/{monthKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Monthly Top 10 leaderboard scores, ad slots, and rank-tiered direct Shopee affiliate links keyed by player UID."
+    },
+    "/weeklyBoards/{weekKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Previous weekly leaderboard collection kept read-only for backward shop restoration."
+    },
+    "/leaderboardEntries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Legacy leaderboard collection kept read-only for backward migration."
+    },
+    "/hallOfFame/{userId}": {
+      "schema": { "$ref": "#/entities/HallOfFameEntry" },
+      "description": "Public Hall of Fame showcase for verified players who achieved 1,000,000 cumulative points."
+    },
+    "/weeklyRookieBoards/{weekKey}": {
+      "schema": { "$ref": "#/entities/WeeklyRookieBoard" },
+      "description": "Weekly rookie league period root document."
+    },
+    "/weeklyRookieBoards/{weekKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Weekly rookie Top 5 leaderboard scores and promotional affiliate links."
+    },
+    "/supportLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SupportLog" },
+      "description": "Daily idempotent mutual-support appreciation logs between players."
+    }
+  }
+}

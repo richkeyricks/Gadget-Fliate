@@ -1,0 +1,344 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMonthKey(monthKey) {
+      return monthKey is string && monthKey.size() == 7 && monthKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidWeekKey(weekKey) {
+      return weekKey is string && weekKey.size() >= 8 && weekKey.size() <= 10 && weekKey.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidShopProductItem(item) {
+      return item is map
+        && item.keys().hasAll(['title', 'customUrl', 'tierLevel', 'promoLabel'])
+        && item.keys().hasOnly(['title', 'customUrl', 'tierLevel', 'promoLabel'])
+        && item.title is string && item.title.size() >= 1 && item.title.size() <= 60
+        && item.customUrl is string && item.customUrl.size() >= 10 && item.customUrl.size() <= 300 && item.customUrl.matches('^https://.*$')
+        && item.tierLevel is int && item.tierLevel >= 1 && item.tierLevel <= 11
+        && item.promoLabel is string && item.promoLabel.size() <= 36;
+    }
+
+    function isValidShopProductsList(items) {
+      return items is list
+        && items.size() <= 10
+        && (items.size() < 1 || isValidShopProductItem(items[0]))
+        && (items.size() < 2 || isValidShopProductItem(items[1]))
+        && (items.size() < 3 || isValidShopProductItem(items[2]))
+        && (items.size() < 4 || isValidShopProductItem(items[3]))
+        && (items.size() < 5 || isValidShopProductItem(items[4]))
+        && (items.size() < 6 || isValidShopProductItem(items[5]))
+        && (items.size() < 7 || isValidShopProductItem(items[6]))
+        && (items.size() < 8 || isValidShopProductItem(items[7]))
+        && (items.size() < 9 || isValidShopProductItem(items[8]))
+        && (items.size() < 10 || isValidShopProductItem(items[9]));
+    }
+
+    function isValidMonthlyBoard(data) {
+      return data.keys().hasAll(['monthKey', 'createdAt'])
+        && data.keys().hasOnly(['monthKey', 'createdAt'])
+        && isValidMonthKey(data.monthKey)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWeeklyRookieBoard(data) {
+      return data.keys().hasAll(['weekKey', 'createdAt'])
+        && data.keys().hasOnly(['weekKey', 'createdAt'])
+        && isValidWeekKey(data.weekKey)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupportLog(data) {
+      return data.keys().hasAll(['targetUid', 'supporterUid', 'dateKey', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['targetUid', 'supporterUid', 'dateKey', 'kind', 'createdAt'])
+        && isValidId(data.targetUid)
+        && isValidId(data.supporterUid)
+        && data.targetUid != data.supporterUid
+        && isValidDateKey(data.dateKey)
+        && data.kind in ['product_click', 'referral']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'userId',
+          'playerName',
+          'bestScore',
+          'maxTier',
+          'merges',
+          'adTitle',
+          'adDescription',
+          'adUrl',
+          'shopName',
+          'affiliateId',
+          'shopProducts',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'playerName',
+          'bestScore',
+          'maxTier',
+          'merges',
+          'adTitle',
+          'adDescription',
+          'adUrl',
+          'shopName',
+          'affiliateId',
+          'shopProducts',
+          'badgeLabel',
+          'spotlightActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 32
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 9999999
+        && data.maxTier is int && data.maxTier >= 1 && data.maxTier <= 11
+        && data.merges is int && data.merges >= 0 && data.merges <= 999999
+        && data.adTitle is string && data.adTitle.size() <= 60
+        && data.adDescription is string && data.adDescription.size() <= 120
+        && data.adUrl is string && data.adUrl.size() <= 240 && data.adUrl.matches('^(|https://.*)$')
+        && data.shopName is string && data.shopName.size() <= 40
+        && data.affiliateId is string && data.affiliateId.size() <= 32 && data.affiliateId.matches('^(|[0-9]{4,20})$')
+        && (!('badgeLabel' in data) || (data.badgeLabel is string && data.badgeLabel.size() <= 28))
+        && (!('spotlightActive' in data) || data.spotlightActive is bool)
+        && isValidShopProductsList(data.shopProducts)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHallOfFameEntry(data) {
+      return data.keys().hasAll([
+          'userId',
+          'playerName',
+          'lifetimePoints',
+          'maxTier',
+          'shopName',
+          'promoTitle',
+          'promoUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'playerName',
+          'lifetimePoints',
+          'maxTier',
+          'shopName',
+          'promoTitle',
+          'promoUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 32
+        && data.lifetimePoints is int && data.lifetimePoints >= 1000000 && data.lifetimePoints <= 99999999
+        && data.maxTier is int && data.maxTier >= 1 && data.maxTier <= 11
+        && data.shopName is string && data.shopName.size() <= 40
+        && data.promoTitle is string && data.promoTitle.size() <= 60
+        && data.promoUrl is string && data.promoUrl.size() <= 300 && data.promoUrl.matches('^(|https://.*)$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /monthlyBoards/{monthKey} {
+      allow get: if isValidMonthKey(monthKey);
+      allow list: if isValidMonthKey(resource.data.monthKey)
+        && request.query.limit != null
+        && request.query.limit <= 10;
+      allow create: if isSignedIn()
+        && isValidMonthKey(monthKey)
+        && isValidMonthlyBoard(incoming())
+        && incoming().monthKey == monthKey
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+
+      match /entries/{userId} {
+        // Public monthly leaderboard & archive reads (zero PII; bounded query)
+        allow get: if isValidMonthKey(monthKey) && isValidId(userId);
+        allow list: if isValidMonthKey(monthKey)
+          && resource.data.bestScore >= 0
+          && request.query.limit != null
+          && request.query.limit <= 20;
+
+        // Atomic create requires parent monthlyBoard to exist or be created in the same batch
+        allow create: if isSignedIn()
+          && isValidMonthKey(monthKey)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && existsAfter(/databases/$(database)/documents/monthlyBoards/$(monthKey))
+          && isValidLeaderboardEntry(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        // Players can update their monthly score (upward) or Top 10 ad + promo links
+        allow update: if isSignedIn()
+          && isValidMonthKey(monthKey)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/monthlyBoards/$(monthKey))
+          && isValidLeaderboardEntry(incoming())
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().bestScore >= existing().bestScore
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'bestScore', 'maxTier', 'merges', 'badgeLabel', 'spotlightActive', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'adTitle', 'adDescription', 'adUrl', 'shopName', 'affiliateId', 'shopProducts', 'badgeLabel', 'spotlightActive', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'bestScore', 'maxTier', 'merges', 'adTitle', 'adDescription', 'adUrl', 'shopName', 'affiliateId', 'shopProducts', 'badgeLabel', 'spotlightActive', 'updatedAt'])
+          );
+
+        allow delete: if false;
+      }
+    }
+
+    // Weekly Rookie League Top 5 (Zero PII, Bounded Public List)
+    match /weeklyRookieBoards/{weekKey} {
+      allow get: if isValidWeekKey(weekKey);
+      allow list: if isValidWeekKey(resource.data.weekKey)
+        && request.query.limit != null
+        && request.query.limit <= 10;
+      allow create: if isSignedIn()
+        && isValidWeekKey(weekKey)
+        && isValidWeeklyRookieBoard(incoming())
+        && incoming().weekKey == weekKey
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+
+      match /entries/{userId} {
+        allow get: if isValidWeekKey(weekKey) && isValidId(userId);
+        allow list: if isValidWeekKey(weekKey)
+          && resource.data.bestScore >= 0
+          && request.query.limit != null
+          && request.query.limit <= 20;
+        allow create: if isSignedIn()
+          && isValidWeekKey(weekKey)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && existsAfter(/databases/$(database)/documents/weeklyRookieBoards/$(weekKey))
+          && isValidLeaderboardEntry(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidWeekKey(weekKey)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/weeklyRookieBoards/$(weekKey))
+          && isValidLeaderboardEntry(incoming())
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().bestScore >= existing().bestScore
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'bestScore', 'maxTier', 'merges', 'badgeLabel', 'spotlightActive', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'adTitle', 'adDescription', 'adUrl', 'shopName', 'affiliateId', 'shopProducts', 'badgeLabel', 'spotlightActive', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'bestScore', 'maxTier', 'merges', 'adTitle', 'adDescription', 'adUrl', 'shopName', 'affiliateId', 'shopProducts', 'badgeLabel', 'spotlightActive', 'updatedAt'])
+          );
+        allow delete: if false;
+      }
+    }
+
+    // Mutual Support Appreciation Logs (Idempotent per pair per WIB day; zero PII)
+    match /supportLogs/{logId} {
+      allow get: if isSignedIn()
+        && isValidId(logId)
+        && (resource == null || resource.data.targetUid == request.auth.uid || resource.data.supporterUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && resource.data.targetUid == request.auth.uid
+        && request.query.limit != null
+        && request.query.limit <= 20;
+      allow create: if isSignedIn()
+        && isValidId(logId)
+        && isValidSupportLog(incoming())
+        && incoming().supporterUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && logId == incoming().targetUid + '_' + incoming().supporterUid + '_' + incoming().dateKey;
+      allow update, delete: if false;
+    }
+
+    // Hall of Fame 1,000,000+ Lifetime Points Showcase (Zero PII, Bounded Public List)
+    match /hallOfFame/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.lifetimePoints >= 1000000
+        && request.query.limit != null
+        && request.query.limit <= 20;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidHallOfFameEntry(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidHallOfFameEntry(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().lifetimePoints >= existing().lifetimePoints
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'playerName',
+          'lifetimePoints',
+          'maxTier',
+          'shopName',
+          'promoTitle',
+          'promoUrl',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Prior weekly & legacy collections kept read-only for backward shop restoration
+    match /weeklyBoards/{weekKey}/entries/{userId} {
+      allow get: if isValidWeekKey(weekKey) && isValidId(userId);
+      allow list: if isValidWeekKey(weekKey)
+        && resource.data.bestScore >= 0
+        && request.query.limit != null
+        && request.query.limit <= 20;
+      allow create, update, delete: if false;
+    }
+
+    match /leaderboardEntries/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.bestScore >= 0
+        && request.query.limit != null
+        && request.query.limit <= 20;
+      allow create, update, delete: if false;
+    }
+  }
+}
